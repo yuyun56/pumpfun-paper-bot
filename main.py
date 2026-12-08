@@ -40,16 +40,16 @@ SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- entry filters -----------------------------------------------------------
 WINDOW = 300               # slots of trade tape kept per curve (~2 minutes)
-MIN_AGE = 40               # slots after CreateEvent before any entry
+MIN_AGE = 100              # slots after CreateEvent before any entry
 MIN_TRADES = 8             # trades inside the window
 MIN_BUYERS = 4             # distinct buying wallets inside the window
 MIN_NET_INFLOW = SOL // 3  # net buy-minus-sell SOL inside the window (~0.33 SOL)
 MIN_BUY_SHARE_BPS = 7200   # buys >= 72% of window volume
-MIN_RISE_BPS = 300         # price up >= 3% since the window opened
-MAX_RISE_BPS = 4500        # ... but not more than 45% (already exhausted)
+MIN_RISE_BPS = 800         # price up >= 3% since the window opened
+MAX_RISE_BPS = 3500        # ... but not more than 45% (already exhausted)
 NEAR_HIGH_BPS = 9700       # price >= 97% of the window high
 MAX_BUYER_SHARE_BPS = 7000 # no wallet above 70% of window buy volume
-MIN_REAL_QUOTE = SOL // 2  # curve holds at least 0.5 SOL of real reserves
+MIN_REAL_QUOTE = 2 * SOL      # curve holds at least 2 SOL of real reserves
 MAX_REAL_QUOTE = 75 * SOL  # ... and is not about to complete
 
 # --- sizing ------------------------------------------------------------------
@@ -62,10 +62,10 @@ BUY_SLIPPAGE_BPS = 3000
 SELL_SLIPPAGE_BPS = 10_000
 
 # --- exits -------------------------------------------------------------------
-TAKE_PROFIT_BPS = 12_500   # sell at +25% over cost
-TRAIL_ARM_BPS = 11_200     # trailing stop arms at +12%
-TRAIL_KEEP_BPS = 9000      # ... and fires at 90% of the peak value
-STOP_LOSS_BPS = 9000       # sell at -10% under cost
+TAKE_PROFIT_BPS = 12_000   # sell at +20% over cost
+TRAIL_ARM_BPS = 10_800     # trailing stop arms at +8%
+TRAIL_KEEP_BPS = 8800      # ... and fires at 88% of the peak value
+STOP_LOSS_BPS = 9200       # sell at -8% under cost
 FADE_MIN_HOLD = 240        # momentum-fade exit only after this many slots
 MAX_HOLD_SLOTS = 1800      # hard time exit (~12 minutes)
 
@@ -182,6 +182,13 @@ def entry_ok(state, mint, curve):
     if buy_vol * 10_000 < total * MIN_BUY_SHARE_BPS:
         return False
     if buy_vol > 0 and top * 10_000 > buy_vol * MAX_BUYER_SHARE_BPS:
+        return False
+    half = len(tape["trades"]) // 2
+    older = tape["trades"][:half]
+    newer = tape["trades"][half:]
+    net_old = sum(a if b else -a for _s, b, a, _u in older)
+    net_new = sum(a if b else -a for _s, b, a, _u in newer)
+    if net_new < net_old or net_new <= 0:
         return False
     vq, vt = price_of(curve)
     fq, ft = tape["first_price"]

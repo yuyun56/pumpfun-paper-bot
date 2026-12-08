@@ -14,12 +14,12 @@ no real funds are involved.
 
 - Keeps a rolling tape of each curve's recent trades (about 300 slots).
 - Buys only curves with broad, accelerating demand: several distinct buyers,
-  net SOL flowing in, buyers dominating volume, price up moderately and near
+  net SOL flowing in and accelerating, buyers dominating volume, price up moderately and near
   its window high, no single wallet dominating, and enough real reserves.
 - One fixed stake per position (~0.083 SOL, capped by the harness size cap),
   at most 5 open positions.
-- Sells the whole position on take-profit (+25%), a trailing stop (armed at
-  +12%, fires at 90% of peak), a stop-loss (-10%), fading momentum, or a
+- Sells the whole position on take-profit (+20%), a trailing stop (armed at
+  +8%, fires at 88% of peak), a stop-loss (-8%), fading momentum, or a
   maximum hold of about 1800 slots.
 - A breadth probe keeps round trips of at least 0.01 SOL coming on many
   coins when momentum signals go quiet, so the run clears the guardrail of
