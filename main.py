@@ -41,33 +41,33 @@ SOL = makefun_bot.LAMPORTS_PER_SOL
 # --- entry filters -----------------------------------------------------------
 WINDOW = 300               # slots of trade tape kept per curve (~2 minutes)
 MIN_AGE = 40               # slots after CreateEvent before any entry
-MIN_TRADES = 6             # trades inside the window
-MIN_BUYERS = 3             # distinct buying wallets inside the window
-MIN_NET_INFLOW = SOL // 7  # net buy-minus-sell SOL inside the window (~0.14 SOL)
-MIN_BUY_SHARE_BPS = 6500   # buys >= 65% of window volume
+MIN_TRADES = 8             # trades inside the window
+MIN_BUYERS = 4             # distinct buying wallets inside the window
+MIN_NET_INFLOW = SOL // 3  # net buy-minus-sell SOL inside the window (~0.33 SOL)
+MIN_BUY_SHARE_BPS = 7200   # buys >= 72% of window volume
 MIN_RISE_BPS = 300         # price up >= 3% since the window opened
-MAX_RISE_BPS = 6000        # ... but not more than 60% (already exhausted)
+MAX_RISE_BPS = 4500        # ... but not more than 45% (already exhausted)
 NEAR_HIGH_BPS = 9700       # price >= 97% of the window high
 MAX_BUYER_SHARE_BPS = 7000 # no wallet above 70% of window buy volume
 MIN_REAL_QUOTE = SOL // 2  # curve holds at least 0.5 SOL of real reserves
 MAX_REAL_QUOTE = 75 * SOL  # ... and is not about to complete
 
 # --- sizing ------------------------------------------------------------------
-STAKE = SOL // 16          # 0.0625 SOL per momentum position
+STAKE = SOL // 12          # ~0.083 SOL per momentum position
 MIN_BUY = SOL // 80        # 0.0125 SOL: smallest buy worth its fees, above the 0.01 SOL round-trip bar
-PROBE_STAKE = SOL // 50    # 0.02 SOL probe positions
-PROBE_QUIET_SLOTS = 250    # no momentum entry for this long -> probing allowed
-PROBE_HOLD_SLOTS = 45      # probe exits after about this many slots
-BUY_SLIPPAGE_BPS = 1500
+PROBE_STAKE = SOL // 66    # ~0.015 SOL probe positions
+PROBE_QUIET_SLOTS = 600    # no momentum entry for this long -> probing allowed
+PROBE_HOLD_SLOTS = 90      # probe exits after about this many slots
+BUY_SLIPPAGE_BPS = 3000
 SELL_SLIPPAGE_BPS = 10_000
 
 # --- exits -------------------------------------------------------------------
-TAKE_PROFIT_BPS = 11_800   # sell at +18% over cost
-TRAIL_ARM_BPS = 11_000     # trailing stop arms at +10%
-TRAIL_KEEP_BPS = 9200      # ... and fires at 92% of the peak value
-STOP_LOSS_BPS = 8800       # sell at -12% under cost
-FADE_MIN_HOLD = 60         # momentum-fade exit only after this many slots
-MAX_HOLD_SLOTS = 900       # hard time exit (~6 minutes)
+TAKE_PROFIT_BPS = 12_500   # sell at +25% over cost
+TRAIL_ARM_BPS = 11_200     # trailing stop arms at +12%
+TRAIL_KEEP_BPS = 9000      # ... and fires at 90% of the peak value
+STOP_LOSS_BPS = 9000       # sell at -10% under cost
+FADE_MIN_HOLD = 240        # momentum-fade exit only after this many slots
+MAX_HOLD_SLOTS = 1800      # hard time exit (~12 minutes)
 
 # Per-curve tape: mint -> dict with the rolling trade list and window stats.
 tapes = {}
@@ -320,6 +320,8 @@ def decide_probe(state, orders, budget, batch):
         return orders
     if slot_now - last_probe_slot < PROBE_QUIET_SLOTS:
         return orders
+    if len(round_tripped) >= 30:
+        return orders  # breadth bar cleared with margin: stop paying probe fees
     caps = state.hello["caps"]
     if state.committed_position_count() >= caps["max_open_positions"]:
         return orders
